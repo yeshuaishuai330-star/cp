@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BTC矿机超频/降频收益测算器</title>
+  <style>
+    :root{
+      --bg:#0b1020; --card:#121a2e; --muted:#8ea0c6; --text:#eef3ff; --line:#263657;
+      --good:#25d695; --bad:#ff6b6b; --warn:#ffd166; --blue:#69a7ff; --white:#fff;
+      --shadow: 0 18px 45px rgba(0,0,0,.28); --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;background:radial-gradient(circle at 20% 0%,#173763 0,#0b1020 38%,#070b16 100%);color:var(--text)}
+    header{padding:34px 22px 18px;max-width:1560px;margin:auto}
+    h1{font-size:28px;line-height:1.25;margin:0 0 10px;font-weight:850;letter-spacing:.2px}
+    .subtitle{color:var(--muted);font-size:14px;line-height:1.7;max-width:1120px}
+    main{max-width:1560px;margin:0 auto 40px;padding:0 22px 30px}
+    .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+    .card{background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.08);box-shadow:var(--shadow);border-radius:var(--radius);padding:18px;backdrop-filter:blur(12px)}
+    .span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-8{grid-column:span 8}.span-12{grid-column:span 12}.span-6{grid-column:span 6}
+    @media(max-width:980px){.span-3,.span-4,.span-8,.span-6{grid-column:span 12}header{padding-top:24px}.table-wrap{font-size:12px}}
+    h2{font-size:16px;margin:0 0 14px}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.form-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+    @media(max-width:650px){.form-grid,.form-grid.three{grid-template-columns:1fr}}
+    label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
+    input,select{width:100%;background:#0b1224;border:1px solid var(--line);border-radius:12px;color:var(--text);padding:11px 12px;outline:none;font-size:14px}
+    input:focus,select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(105,167,255,.15)}
+    input[readonly]{opacity:.78;background:#11192b;color:#b8c7e8;cursor:not-allowed}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+    button{border:0;border-radius:12px;background:#213356;color:var(--text);padding:10px 14px;font-weight:750;cursor:pointer;transition:.15s;font-size:13px}
+    button:hover{transform:translateY(-1px);background:#2a4373}.primary{background:linear-gradient(135deg,#3978ff,#1cc8a0)}.danger{background:#4a1d2a}.ghost{background:#11192c;border:1px solid var(--line)}
+    .kpi{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+    @media(max-width:1220px){.kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:980px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}} @media(max-width:520px){.kpi{grid-template-columns:1fr}}
+    .kpi .item{background:#0b1224;border:1px solid var(--line);border-radius:16px;padding:14px}
+    .kpi .name{color:var(--muted);font-size:12px;margin-bottom:8px}.kpi .value{font-size:22px;font-weight:850;white-space:nowrap}.kpi .note{color:var(--muted);font-size:12px;margin-top:6px;line-height:1.45}
+    .value.good{color:var(--good)}.value.bad{color:var(--bad)}.value.warn{color:var(--warn)}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:16px;background:#0b1224;max-height:74vh;scrollbar-gutter:stable both-edges}
+    table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+    th,td{border-bottom:1px solid var(--line);border-right:1px solid rgba(255,255,255,.035);padding:10px 10px;text-align:right;vertical-align:middle;font-size:13px}
+    th{position:sticky;top:0;background:#101a31;color:#b8c7e8;z-index:1;font-size:12px;line-height:1.35;white-space:normal;min-width:118px}
+    td{white-space:nowrap;min-width:118px}
+    td:first-child,th:first-child{text-align:left;position:sticky;left:0;background:#0f1830;z-index:2;box-shadow:8px 0 16px rgba(0,0,0,.18)}
+    th:first-child{z-index:4;background:#101a31}
+    tr.best td{background:rgba(37,214,149,.08)} tr.best td:first-child{background:#11293a}
+    .col-name{min-width:180px!important;width:180px}.col-input{min-width:132px!important;width:132px}.col-select{min-width:128px!important;width:128px}.col-small{min-width:108px!important;width:108px}.col-btc{min-width:150px!important;width:150px}.col-money{min-width:150px!important;width:150px}.col-wide{min-width:210px!important;width:210px}.col-action{min-width:92px!important;width:92px}.col-judge{min-width:130px!important;width:130px}
+    .cell-input{width:100%;min-width:0;padding:9px 10px;border-radius:10px;font-size:13px;text-align:right}.name-input{text-align:left}.cell-select{width:100%;padding:9px 8px;border-radius:10px;font-size:13px}
+    tbody input.cell-input,tbody select.cell-select{position:relative;z-index:5}
+    .table-tip{display:flex;gap:8px;flex-wrap:wrap;align-items:center;color:#b8c7e8;font-size:12px;margin:-2px 0 12px}.table-tip span{background:#0b1224;border:1px solid var(--line);border-radius:999px;padding:6px 10px}
+    .tag{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 8px;font-size:12px;font-weight:850}.tag.good{background:rgba(37,214,149,.14);color:var(--good)}.tag.bad{background:rgba(255,107,107,.13);color:var(--bad)}.tag.warn{background:rgba(255,209,102,.13);color:var(--warn)}.tag.info{background:rgba(105,167,255,.14);color:#91bdff}.tag.muted{background:rgba(142,160,198,.13);color:#b8c7e8}
+    .small{font-size:12px;color:var(--muted);line-height:1.6}.formula{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#0b1224;border:1px solid var(--line);border-radius:14px;padding:12px;color:#c8d7ff;line-height:1.7;overflow:auto}.status{margin-top:10px;color:var(--muted);font-size:12px}.status.ok{color:var(--good)}.status.err{color:var(--bad)}
+    .hint{margin-top:6px;color:#9fb2d9;font-size:11px;line-height:1.45}.footer-note{margin-top:14px;border-left:3px solid var(--blue);padding-left:12px;color:#b8c7e8;font-size:13px;line-height:1.7}
+    .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.pill{background:#0b1224;border:1px solid var(--line);padding:7px 10px;border-radius:999px;color:#c7d5f5;font-size:12px}
+    .base-box{margin-top:12px;background:#0b1224;border:1px solid var(--line);border-radius:16px;padding:12px;color:#c8d7ff;font-size:12px;line-height:1.7}
+
+    .card h2{display:flex;align-items:center;gap:8px;letter-spacing:.2px}
+    .card h2::before{content:"";display:inline-block;width:8px;height:8px;border-radius:999px;background:linear-gradient(135deg,#69a7ff,#25d695);box-shadow:0 0 16px rgba(105,167,255,.55)}
+    .tip-banner{margin:0 0 14px;padding:12px 13px;border-radius:16px;background:linear-gradient(135deg,rgba(37,214,149,.13),rgba(105,167,255,.10));border:1px solid rgba(37,214,149,.22);color:#d9f7ee;font-size:13px;line-height:1.65}
+    .tip-banner b{color:#fff}.tip-banner .mini{display:block;color:#a9bddf;font-size:12px;margin-top:3px}
+    .subtle-panel{margin-top:12px;padding:12px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:rgba(11,18,36,.72);color:#b8c7e8;font-size:12px;line-height:1.7}
+    .formula-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .formula-block{background:#0b1224;border:1px solid var(--line);border-radius:14px;padding:12px;line-height:1.75;color:#c8d7ff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;overflow:auto}
+    .formula-title{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",Arial,sans-serif;color:#fff;font-weight:850;margin-bottom:8px;font-size:13px}
+    .span-3 .form-grid{grid-template-columns:1fr}
+    @media(max-width:1100px){.formula-grid{grid-template-columns:1fr}}
+
+
+    .mobile-cards{display:none}
+    .scenario-card{background:#0b1224;border:1px solid var(--line);border-radius:18px;padding:14px;margin:12px 0;box-shadow:0 10px 26px rgba(0,0,0,.18)}
+    .scenario-card.best-card{border-color:rgba(37,214,149,.45);box-shadow:0 12px 28px rgba(37,214,149,.08)}
+    .scenario-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
+    .scenario-title{font-size:15px;font-weight:850;line-height:1.35;min-width:0;word-break:break-word}
+    .scenario-sub{margin-top:6px;color:var(--muted);font-size:12px;line-height:1.45}
+    .scenario-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+    .scenario-inputs .full{grid-column:1/-1}
+    .mobile-result{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+    .mobile-metric{border:1px solid rgba(255,255,255,.07);background:#0f1830;border-radius:14px;padding:10px;min-width:0}
+    .mobile-metric .m-label{color:var(--muted);font-size:11px;line-height:1.25;margin-bottom:6px}
+    .mobile-metric .m-value{font-size:14px;font-weight:850;line-height:1.35;word-break:break-word}
+    .mobile-metric.important{border-color:rgba(105,167,255,.32);background:rgba(105,167,255,.08)}
+    .mobile-actions{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
+    .mobile-actions button{flex:1;min-width:110px}
+    .mobile-note{display:none;color:#b8c7e8;font-size:12px;line-height:1.6;margin:8px 0 12px;background:#0b1224;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+
+    @media(max-width:760px){
+      body{background:linear-gradient(180deg,#101c35 0,#070b16 100%)}
+      header{padding:22px 14px 12px}
+      h1{font-size:22px}
+      .subtitle{font-size:13px;line-height:1.6}
+      main{padding:0 12px 24px;margin-bottom:20px}
+      .grid{gap:12px}
+      .card{padding:14px;border-radius:16px}
+      h2{font-size:15px;margin-bottom:12px}
+      input,select{font-size:16px;min-height:44px;padding:10px 11px;border-radius:12px}
+      button{font-size:14px;min-height:42px;padding:10px 12px}
+      .btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+      .btns button{width:100%}
+      .kpi{grid-template-columns:1fr;gap:10px}
+      .kpi .item{padding:12px;border-radius:14px}
+      .kpi .value{font-size:20px;white-space:normal;word-break:break-word}
+      .pill-row{gap:7px}.pill{font-size:11px;padding:6px 8px}
+      .table-wrap{display:none}
+      .mobile-cards{display:block}
+      .mobile-note{display:block}
+      .table-tip span:last-child{display:none}
+      .scenario-inputs{grid-template-columns:1fr}
+      .mobile-result{grid-template-columns:1fr 1fr}
+      .mobile-metric .m-value{font-size:13px}
+      .formula{font-size:12px;line-height:1.65}
+      .span-3,.span-4,.span-8,.span-6,.span-12{grid-column:span 12}
+    }
+
+    @media(max-width:420px){
+      header{padding-left:12px;padding-right:12px}
+      main{padding-left:10px;padding-right:10px}
+      .btns{grid-template-columns:1fr}
+      .mobile-result{grid-template-columns:1fr}
+      .scenario-head{display:block}
+      .scenario-head .tag{margin-top:8px}
+    }
+
+  </style>
+</head>
+<body>
+<header>
+  <h1>BTC 矿机超频 / 降频收益测算器</h1>
+  <div class="subtitle">日常推荐用“手动单T收益”口径：直接填鱼池/矿池显示的单T收益，例如 ¥0.20/T/天。再录入每个实测方案的算力、功耗比或功耗，系统自动折算、判断超频/降频，并比较单T净收益、整机净利润和每MW净利润。支持 USD / CNY 切换、实时汇率、软件抽成和手机端卡片模式。</div>
+</header>
+<main>
+  <div class="grid">
+    <section class="card span-6">
+      <h2>① 全局参数</h2>
+      <div class="tip-banner"><b>日常用法：</b>收益口径选“手动单T收益”，把鱼池/矿池看到的单T收益填进去。难度、区块补贴只用于理论预测。
+        <span class="mini">这样最接近你实际到账收益，避免把矿池口径和理论口径重复计算。</span></div>
+      <div class="form-grid">
+        <div><label>显示币种</label><select id="currency"><option value="USD">美元 USD</option><option value="CNY">人民币 CNY</option></select><div class="hint">切换后会自动换算 BTC 价格和电价</div></div>
+        <div><label>USD/CNY 汇率</label><input id="usdCny" type="number" step="0.0001" value="7.25"><div class="hint">1 USD = 多少 CNY，可刷新或手动调整</div></div>
+        <div><label id="btcPriceLabel">BTC 价格 / USD</label><input id="btcPrice" type="number" step="0.01" value="62843"></div>
+        <div><label>网络难度 / T</label><input id="difficultyT" type="number" step="0.01" value="133.87"><div class="hint">仅公式理论模式使用；手动单T收益模式不依赖</div></div>
+        <div><label>区块补贴 / BTC</label><input id="blockReward" type="number" step="0.00000001" value="3.125"><div class="hint">仅公式理论模式使用</div></div>
+        <div><label id="elecPriceLabel">电价 / USD/kWh</label><input id="elecPrice" type="number" step="0.0001" value="0.04"></div>
+        <div><label>矿池费率 / %</label><input id="poolFee" type="number" step="0.01" value="0.5"><div class="hint">公式模式下扣除；手动鱼池单T收益模式不重复扣</div></div>
+        <div><label>收益口径</label><select id="yieldMode"><option value="formula">公式理论：难度 + 区块奖励</option><option value="manual">手动单T收益：按鱼池/矿池显示</option></select><div class="hint">如果鱼池显示约 ¥0.20/T/天，建议用手动模式对标</div></div>
+        <div><label id="manualTRevenueLabel">手动单T毛收益 / USD/天</label><input id="manualTRevenue" type="number" step="0.0001" value=""><div class="hint">切到 CNY 后可填 0.20；切到 USD 后可填约 0.0276</div></div>
+        <div><label>PUE / 总用电系数</label><input id="pue" type="number" step="0.01" value="1.00"><div class="hint">只影响电费/净利润，不会提高产币收入</div></div>
+        <div><label>比较方式</label><select id="compareMode"><option value="machine">固定机器数量：看净利润差</option><option value="power">固定电力容量：看每MW净利润差</option></select></div>
+      </div>
+      <div class="btns">
+        <button class="primary" onclick="calculate()">重新计算</button>
+        <button onclick="fetchPrice()">获取BTC价格</button>
+        <button onclick="fetchFxRate(true)">刷新实时汇率</button>
+        <button onclick="fetchDifficulty()">尝试获取难度</button>
+      </div>
+      <div id="apiStatus" class="status">打开网页会尝试刷新 USD/CNY 实时汇率。若浏览器拦截接口，可手动输入。</div>
+    </section>
+
+    <section class="card span-3">
+      <h2>② 标准基准设置</h2>
+      <div class="form-grid">
+        <div><label>标准算力 TH/s</label><input id="standardTh" type="number" step="0.01" value="293"><div class="hint">手动输入后会自动保存为下次默认</div></div>
+        <div><label>标准功耗比 J/T</label><input id="standardEff" type="number" step="0.01" value="19"><div class="hint">输入功耗比时自动折算标准功耗</div></div>
+        <div><label>标准功耗 W</label><input id="standardPower" type="number" step="1" value="5567"><div class="hint">输入功耗时自动折算标准功耗比</div></div>
+        <div><label>判定容差 / %</label><input id="judgeTolerance" type="number" step="0.1" value="1"><div class="hint">超过标准算力 1% 判为超频，低于 1% 判为降频</div></div>
+      </div>
+      <div class="base-box" id="basePreview">标准基准：293T × 19J/T = 5567W</div>
+      <div class="footer-note">标准算力、标准功耗比、标准功耗会自动保存到当前浏览器本地；下次打开网页会继续使用你上次输入的基准值。</div>
+    </section>
+
+    <section class="card span-3">
+      <h2>③ 超频软件抽成</h2>
+      <div class="form-grid">
+        <div><label>是否扣抽成</label><select id="devFeeEnabled"><option value="no">不扣抽成</option><option value="yes">扣抽成</option></select><div class="hint">开启后从产出 BTC 中扣除</div></div>
+        <div><label>抽成比例 / %</label><input id="devFeeRate" type="number" step="0.01" value="0"><div class="hint">例如填 2，就是扣 2%</div></div>
+        <div><label>抽成范围</label><select id="devFeeMode"><option value="overclock">仅系统判定为超频</option><option value="all">全部实测方案</option></select><div class="hint">抽收益/有效算力，不降低真实功耗</div></div>
+        <div><label>抽成逻辑</label><input type="text" readonly value="到账BTC = 产出 × (1-抽成)"></div>
+      </div>
+      <div class="footer-note">如果选择“仅超频”，系统会用标准算力自动判断，只有高于标准容差的方案才扣开发费。</div>
+    </section>
+
+    <section class="card span-12">
+      <h2>④ 当前最优结果</h2>
+      <div class="kpi">
+        <div class="item"><div class="name" id="liveTRevenueLabel">实时单T收益 / 天</div><div id="liveTRevenue" class="value">-</div><div id="liveTBtc" class="note">按当前收益口径计算，手动模式可直接对标鱼池/矿池</div></div>
+        <div class="item"><div class="name">最优方案</div><div id="bestName" class="value">-</div><div id="bestReason" class="note">-</div></div>
+        <div class="item"><div class="name" id="bestProfitLabel">净利润 / 天</div><div id="bestProfit" class="value">-</div><div class="note">按表格每行“台数”合计</div></div>
+        <div class="item"><div class="name" id="bestDeltaLabel">对比标准差额</div><div id="bestDelta" class="value">-</div><div class="note">正数表示比标准档更划算</div></div>
+        <div class="item"><div class="name">系统判定</div><div id="bestJudge" class="value">-</div><div id="bestJudgeNote" class="note">-</div></div>
+      </div>
+      <div class="pill-row" id="summaryPills"></div>
+    </section>
+
+    <section class="card span-12">
+      <h2>⑤ 实测方案对比</h2>
+      <div class="table-tip"><span>输入算力 + 功耗比：自动折算功耗</span><span>输入算力 + 功耗W：自动折算功耗比</span><span>系统自动判定超频/降频/接近标准</span><span>自动和上方“标准基准”对比是否划算</span><span>表格可左右拖动</span></div>
+      <div class="btns" style="margin-top:-4px;margin-bottom:14px">
+        <button onclick="addRow()">新增方案</button>
+        <button class="ghost" onclick="loadSample('simple')">载入常用示例</button>
+        <button class="ghost" onclick="resetToOneBlank()">只保留一行空方案</button>
+        <button onclick="downloadCSV()">导出CSV</button>
+        <button class="danger" onclick="clearRows()">清空</button>
+      </div>
+      <div class="table-wrap">
+        <table id="resultTable">
+          <thead>
+            <tr>
+              <th class="col-name">方案备注</th>
+              <th class="col-input">算力<br>TH/s</th>
+              <th class="col-input">功耗比<br>J/T</th>
+              <th class="col-input">功耗<br>W</th>
+              <th class="col-small">台数</th>
+              <th class="col-judge">系统判定</th>
+              <th class="col-btc">预估产出<br>BTC</th>
+              <th class="col-btc">软件抽成<br>BTC</th>
+              <th class="col-btc">到账<br>BTC</th>
+              <th class="col-money" id="thRevenue">收入 USD/天</th>
+              <th class="col-small">用电<br>kWh/天</th>
+              <th class="col-money" id="thElecCost">电费 USD/天</th>
+              <th class="col-money" id="thProfit">净利润 USD/天</th>
+              <th class="col-money" id="thRevenuePerT">单T收入 USD/天</th>
+              <th class="col-money" id="thProfitPerT">单T净收益 USD/天</th>
+              <th class="col-money" id="thProfitPerMW">净利润/每MW·天</th>
+              <th class="col-money" id="thDeltaMachine">比标准多赚 USD/天</th>
+              <th class="col-money" id="thDeltaMW">比标准每MW多赚 USD/天</th>
+              <th class="col-money" id="thShutdownElec">关机电价 USD/kWh</th>
+              <th class="col-wide">结论</th>
+              <th class="col-action">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="mobile-note">手机端已自动切换为卡片模式：每个实测方案一张卡，直接录入算力、功耗比或功耗，系统会自动折算并给出结论。</div>
+      <div id="mobileCards" class="mobile-cards"></div>
+      <div class="small" style="margin-top:10px">功耗比和功耗两个格子都可以直接输入：改功耗比时自动更新功耗 W；改功耗 W 时自动更新功耗比 J/T；改算力时会按你最后录入的口径自动重算另一个值。</div>
+    </section>
+
+    <section class="card span-6">
+      <h2>⑥ 核心公式</h2>
+      <div class="formula-grid">
+        <div class="formula-block">
+          <div class="formula-title">日常口径：按矿池单T收益</div>
+          整机毛收入 = 算力 TH/s × 手动单T毛收益 × 台数<br>
+          软件抽成 = 毛产出 BTC × 抽成比例<br>
+          到账收入 = 毛收入 - 软件抽成折算金额<br>
+          日用电 kWh = 功耗 W × 24 ÷ 1000 × PUE × 台数<br>
+          日净利润 = 到账收入 - 日用电 × 电价
+        </div>
+        <div class="formula-block">
+          <div class="formula-title">理论口径：按难度和区块补贴</div>
+          预估产出 BTC = 算力 × 10¹² × 86400 ÷ (网络难度 × 10¹² × 2³²) × 区块补贴 × (1 - 矿池费率)<br>
+          实时单T收益 = 1TH/s 按当前难度、区块补贴、矿池费率和币价折算的日收入<br>
+          日常按鱼池/矿池单T收益时，不需要再使用理论参数重复推算
+        </div>
+        <div class="formula-block">
+          <div class="formula-title">功耗与超降频判断</div>
+          标准功耗 W = 标准算力 TH/s × 标准功耗比 J/T<br>
+          录入功耗比：功耗 W = 算力 TH/s × 功耗比 J/T<br>
+          录入功耗：功耗比 J/T = 功耗 W ÷ 算力 TH/s<br>
+          算力 &gt; 标准算力 × (1 + 容差) = 超频；低于则判为降频
+        </div>
+        <div class="formula-block">
+          <div class="formula-title">划算判断</div>
+          固定机器数量：看当前方案净利润 - 标准基准净利润<br>
+          固定电力容量：看当前方案每MW净利润 - 标准基准每MW净利润<br>
+          PUE 只增加电费，不增加产币；矿池费率只在理论口径下扣除
+        </div>
+      </div>
+    </section>
+
+    <section class="card span-6">
+      <h2>⑦ 判断逻辑</h2>
+      <div class="small">
+        <b>固定机器数量：</b>看“比标准多赚/天”。正数说明这个超频或降频方案比标准档更划算。<br><br>
+        <b>固定电力容量：</b>看“比标准每MW多赚/天”。电力容量卡死时，这个指标比单台利润更重要。<br><br>
+        <b>超频：</b>只有多出来的收益大于多出来的电费和软件抽成，才算划算。<br><br>
+        <b>降频：</b>单台利润可能少，但功耗比更低时，每MW净利润可能更高，适合电力紧张或高电价场景。<br><br>
+        <b>注意：</b>网页只算经济账；真实决定还要看温度、水温/风温、掉板率、拒绝率、电源余量和维修率。
+      </div>
+    </section>
+  </div>
+</main>
+<script>
+  const STORAGE_KEY = 'btc_oc_uc_profit_rows_v3_autojudge';
+  const GLOBAL_KEY = 'btc_oc_uc_profit_globals_v3_autojudge';
+  const D2_32 = Math.pow(2,32);
+  let rows = [];
+  let lastCurrency = 'USD';
+  let recalcTimer = null;
+  let standardCalcMode = 'eff';
+
+  function cur(){ return document.getElementById('currency')?.value || 'USD'; }
+  function rate(){ return Number(document.getElementById('usdCny')?.value || 7.25) || 7.25; }
+  function symbol(){ return cur()==='CNY' ? '¥' : '$'; }
+  function code(){ return cur(); }
+  function money(x, d=2){ if(!isFinite(x)) return '-'; return symbol()+fmt(x,d); }
+  function n(id){ return Number(document.getElementById(id)?.value || 0); }
+  function fmt(x, d=2){ if(!isFinite(x)) return '-'; return Number(x).toLocaleString('en-US',{maximumFractionDigits:d, minimumFractionDigits:d}); }
+  function fmtBTC(x){ if(!isFinite(x)) return '-'; return Number(x).toLocaleString('en-US',{maximumFractionDigits:8, minimumFractionDigits:8}); }
+  function status(msg, cls=''){ const el=document.getElementById('apiStatus'); if(el){ el.textContent=msg; el.className='status '+cls; } }
+
+  function defaultRows(){
+    return [
+      {name:'实测方案1', th:293, calcMode:'eff', eff:19, w:5567, qty:1},
+      {name:'实测方案2', th:'', calcMode:'eff', eff:'', w:'', qty:1}
+    ];
+  }
+  function sampleRows(){
+    return [
+      {name:'标准实测', th:293, calcMode:'eff', eff:19, w:5567, qty:1},
+      {name:'降频测试', th:270, calcMode:'eff', eff:17.8, w:4806, qty:1},
+      {name:'轻超频测试', th:320, calcMode:'eff', eff:21, w:6720, qty:1},
+      {name:'高超频测试', th:340, calcMode:'eff', eff:23, w:7820, qty:1}
+    ];
+  }
+
+  function load(){
+    try{
+      const g = JSON.parse(localStorage.getItem(GLOBAL_KEY) || 'null');
+      if(g){
+        ['currency','usdCny','btcPrice','difficultyT','blockReward','elecPrice','poolFee','yieldMode','manualTRevenue','pue','compareMode','standardTh','standardEff','standardPower','judgeTolerance','devFeeEnabled','devFeeRate','devFeeMode'].forEach(id=>{
+          if(g[id] !== undefined && document.getElementById(id)) document.getElementById(id).value = g[id];
+        });
+        standardCalcMode = g.standardCalcMode || (g.standardPower ? 'power' : 'eff');
+        syncStandardFields('load');
+        lastCurrency = cur();
+      }
+      rows = (JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || defaultRows()).map(r=>({ ...r, calcMode: r.calcMode || r.inputMode || 'eff' }));
+    }catch(e){ rows = defaultRows(); }
+    refreshCurrencyLabels();
+    render();
+  }
+  function save(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(rows));
+    const g={};
+    ['currency','usdCny','btcPrice','difficultyT','blockReward','elecPrice','poolFee','yieldMode','manualTRevenue','pue','compareMode','standardTh','standardEff','standardPower','judgeTolerance','devFeeEnabled','devFeeRate','devFeeMode'].forEach(id=>{ if(document.getElementById(id)) g[id]=document.getElementById(id).value; });
+    g.standardCalcMode = standardCalcMode;
+    localStorage.setItem(GLOBAL_KEY, JSON.stringify(g));
+  }
+  function readRowsFromInputs(){
+    const mobileVisible = window.matchMedia && window.matchMedia('(max-width: 760px)').matches;
+    const sourceSelector = mobileVisible ? '#mobileCards .scenario-card' : '#tbody tr';
+    const sourceRows = [...document.querySelectorAll(sourceSelector)];
+    if(!sourceRows.length){ save(); return; }
+    rows = sourceRows.map((box)=>{
+      const i = Number(box.dataset.i);
+      return {
+        name: box.querySelector('[data-k="name"]')?.value || '未命名方案',
+        th: box.querySelector('[data-k="th"]')?.value || '',
+        calcMode: rows[i]?.calcMode || rows[i]?.inputMode || 'eff',
+        eff: box.querySelector('[data-k="eff"]')?.value || '',
+        w: box.querySelector('[data-k="w"]')?.value || '',
+        qty: box.querySelector('[data-k="qty"]')?.value || 1
+      };
+    });
+    save();
+  }
+  function addRow(row={name:'新实测方案', th:'', calcMode:'eff', eff:'', w:'', qty:1}){ readRowsFromInputs(); rows.push(row); render(); }
+  function removeRow(i){ readRowsFromInputs(); rows.splice(i,1); render(); }
+  function clearRows(){ rows=[]; save(); render(); }
+  function resetToOneBlank(){ rows=[{name:'实测方案', th:'', calcMode:'eff', eff:'', w:'', qty:1}]; save(); render(); }
+  function loadSample(){ rows=sampleRows(); save(); render(); }
+
+  function baseInput(){
+    let th = n('standardTh') || 293;
+    let eff = n('standardEff') || 19;
+    let w = n('standardPower') || (th * eff);
+    if(standardCalcMode === 'power' && th > 0 && w > 0){
+      eff = w / th;
+    }else if(th > 0 && eff > 0){
+      w = th * eff;
+    }else if(th > 0 && w > 0){
+      eff = w / th;
+    }
+    const tol = Math.max(0, n('judgeTolerance')) / 100;
+    return {name:'标准基准', th, eff, w, qty:1, calcMode:standardCalcMode, tol};
+  }
+  function normalizeRow(r){
+    const th = Number(r.th) || 0;
+    let calcMode = r.calcMode || r.inputMode || 'eff';
+    let eff = Number(r.eff) || 0;
+    let w = Number(r.w) || 0;
+    if(calcMode === 'power' && th > 0 && w > 0){
+      eff = w / th;
+    }else if(th > 0 && eff > 0){
+      calcMode = 'eff';
+      w = th * eff;
+    }else if(th > 0 && w > 0){
+      calcMode = 'power';
+      eff = w / th;
+    }else{
+      w = w || 0;
+      eff = eff || 0;
+    }
+    const qtyRaw = Number(r.qty);
+    const qty = (String(r.qty ?? '').trim() === '' || !isFinite(qtyRaw)) ? 0 : Math.max(0, qtyRaw);
+    return {...r, th, calcMode, eff, w, qty};
+  }
+  function judge(row){
+    const b = baseInput();
+    if(!row.th) return {type:'empty', label:'待输入', html:'<span class="tag muted">待输入</span>'};
+    if(row.th > b.th * (1 + b.tol)) return {type:'over', label:'超频', html:'<span class="tag warn">超频</span>'};
+    if(row.th < b.th * (1 - b.tol)) return {type:'under', label:'降频', html:'<span class="tag info">降频</span>'};
+    return {type:'standard', label:'接近标准', html:'<span class="tag muted">接近标准</span>'};
+  }
+  function calcYieldPerTH(){
+    const btcPrice=n('btcPrice');
+    const mode=document.getElementById('yieldMode')?.value || 'formula';
+    const manualRevenue=n('manualTRevenue');
+    if(mode==='manual' && manualRevenue>0 && btcPrice>0){
+      return {btcPerTH: manualRevenue/btcPrice, revenuePerTH: manualRevenue, source:'manual'};
+    }
+    const diff=n('difficultyT')*1e12, reward=n('blockReward'), poolFee=n('poolFee')/100;
+    const btcPerTH = (diff>0 && reward>0) ? 1e12*86400/(diff*D2_32)*reward*Math.max(0,1-poolFee) : 0;
+    return {btcPerTH, revenuePerTH: btcPerTH*btcPrice, source:'formula'};
+  }
+
+  function calcPoint(raw, opts={}){
+    const r = normalizeRow(raw);
+    const btcPrice=n('btcPrice'), elec=n('elecPrice'), pue=n('pue') || 1;
+    const devFeeOn = (document.getElementById('devFeeEnabled')?.value || 'no') === 'yes';
+    const devFeeRate = Math.max(0, n('devFeeRate')) / 100;
+    const devFeeMode = document.getElementById('devFeeMode')?.value || 'overclock';
+    const j = opts.judge || judge(r);
+    const applyDevFee = opts.noDevFee ? false : (devFeeOn && devFeeRate>0 && (devFeeMode==='all' || j.type==='over'));
+    const y = calcYieldPerTH();
+    const grossBtcPerMachine = (r.th>0 && y.btcPerTH>0) ? r.th*y.btcPerTH : 0;
+    const devFeeBtcPerMachine = applyDevFee ? grossBtcPerMachine*devFeeRate : 0;
+    const btcPerMachine = Math.max(0, grossBtcPerMachine-devFeeBtcPerMachine);
+    const grossBtc = grossBtcPerMachine*r.qty;
+    const devFeeBtc = devFeeBtcPerMachine*r.qty;
+    const btc = btcPerMachine*r.qty;
+    const revenue = btc*btcPrice;
+    const kwh = r.w*24/1000*pue*r.qty;
+    const elecCost = kwh*elec;
+    const profit = revenue-elecCost;
+    const totalTH = r.th*r.qty;
+    const revenuePerTH = totalTH>0 ? revenue/totalTH : 0;
+    const elecPerTH = totalTH>0 ? elecCost/totalTH : 0;
+    const profitPerTH = totalTH>0 ? profit/totalTH : 0;
+    const profitPerMWDay = r.w*r.qty>0 ? profit/(r.w*r.qty/1e6) : 0;
+    const shutdownElec = kwh>0 ? revenue/kwh : 0;
+    return {row:r, judge:j, applyDevFee, grossBtc, devFeeBtc, btc, revenue, kwh, elecCost, profit, revenuePerTH, elecPerTH, profitPerTH, profitPerMWDay, shutdownElec};
+  }
+  function calcLivePerT(){
+    return calcYieldPerTH();
+  }
+  function updateLivePerT(){
+    const live = calcLivePerT();
+    const label = document.getElementById('liveTRevenueLabel');
+    const value = document.getElementById('liveTRevenue');
+    const note = document.getElementById('liveTBtc');
+    if(label) label.textContent = '实时单T收益 / 天（'+code()+'）';
+    if(value){
+      value.textContent = money(live.revenuePerTH,4);
+      value.className = 'value ' + (live.revenuePerTH>0?'good':'warn');
+    }
+    if(note){
+      note.textContent = live.source==='manual'
+        ? '按手动单T收益反算：1T预计日产 '+fmtBTC(live.btcPerTH)+' BTC；不重复扣矿池费，未扣电费/软件抽成'
+        : '按公式理论计算：1T预计日产 '+fmtBTC(live.btcPerTH)+' BTC；已扣矿池费率，未扣电费/软件抽成';
+    }
+  }
+
+  function calcRow(r){
+    const normalized = normalizeRow(r);
+    const j = judge(normalized);
+    const c = calcPoint(normalized, {judge:j});
+    const base = baseInput();
+    const baseline = calcPoint({...base, qty: normalized.qty}, {judge:{type:'standard'}, noDevFee:false});
+    c.deltaMachine = c.profit - baseline.profit;
+    c.deltaMW = c.profitPerMWDay - baseline.profitPerMWDay;
+    c.baseline = baseline;
+    return c;
+  }
+  function conclusion(c){
+    const metricDelta = document.getElementById('compareMode').value === 'power' ? c.deltaMW : c.deltaMachine;
+    if(c.row.th <= 0 || c.row.w <= 0) return '<span class="tag muted">请补全数据</span>';
+    if(c.profit < 0) return '<span class="tag bad">当前亏损</span>';
+    if(c.judge.type === 'over') return metricDelta > 0 ? '<span class="tag good">超频划算</span>' : '<span class="tag bad">超频不划算</span>';
+    if(c.judge.type === 'under') return metricDelta > 0 ? '<span class="tag good">降频划算</span>' : '<span class="tag warn">降频不如标准</span>';
+    return metricDelta >= 0 ? '<span class="tag good">标准附近可用</span>' : '<span class="tag muted">接近标准</span>';
+  }
+  function focusState(){
+    const el = document.activeElement;
+    if(!el || !el.matches('input[data-k], select[data-k]')) return null;
+    const tr = el.closest('#tbody tr');
+    const card = el.closest('#mobileCards .scenario-card');
+    const root = tr || card;
+    if(!root) return null;
+    return {
+      source: card ? 'mobile' : 'table',
+      i: Number(root.dataset.i),
+      k: el.dataset.k,
+      start: typeof el.selectionStart === 'number' ? el.selectionStart : null,
+      end: typeof el.selectionEnd === 'number' ? el.selectionEnd : null
+    };
+  }
+  function restoreFocus(state){
+    if(!state || state.i < 0 || !state.k) return;
+    const selector = state.source === 'mobile'
+      ? `#mobileCards .scenario-card[data-i="${state.i}"] [data-k="${state.k}"]`
+      : `#tbody tr[data-i="${state.i}"] [data-k="${state.k}"]`;
+    const el = document.querySelector(selector);
+    if(!el) return;
+    el.focus({preventScroll:true});
+    if(state.start !== null && state.end !== null && typeof el.setSelectionRange === 'function'){
+      try{ el.setSelectionRange(state.start, state.end); }catch(e){}
+    }
+  }
+  function handleCellInput(input){
+    const tr = input.closest('tr') || input.closest('.scenario-card'); if(!tr) return;
+    const i = Number(tr.dataset.i), k = input.dataset.k;
+    if(!rows[i] || !k) return;
+    rows[i][k] = input.value;
+    if(k === 'eff') rows[i].calcMode = 'eff';
+    if(k === 'w') rows[i].calcMode = 'power';
+    updateLinkedPowerFields(tr, i, k);
+    save(); queueCalculate();
+  }
+
+  function updateLinkedPowerFields(tr, i, changedKey){
+    const th = Number(tr.querySelector('[data-k="th"]')?.value || rows[i].th || 0);
+    const effEl = tr.querySelector('[data-k="eff"]');
+    const wEl = tr.querySelector('[data-k="w"]');
+    let eff = Number(effEl?.value || 0);
+    let w = Number(wEl?.value || 0);
+    if(changedKey === 'eff' && th > 0 && eff > 0){
+      w = th * eff;
+      rows[i].w = roundSmart(w, 0);
+      if(wEl && document.activeElement !== wEl) wEl.value = rows[i].w;
+    }else if(changedKey === 'w' && th > 0 && w > 0){
+      eff = w / th;
+      rows[i].eff = roundSmart(eff, 2);
+      if(effEl && document.activeElement !== effEl) effEl.value = rows[i].eff;
+    }else if(changedKey === 'th' && th > 0){
+      const mode = rows[i].calcMode || rows[i].inputMode || 'eff';
+      if(mode === 'power' && w > 0){
+        eff = w / th;
+        rows[i].eff = roundSmart(eff, 2);
+        if(effEl && document.activeElement !== effEl) effEl.value = rows[i].eff;
+      }else if(eff > 0){
+        w = th * eff;
+        rows[i].w = roundSmart(w, 0);
+        if(wEl && document.activeElement !== wEl) wEl.value = rows[i].w;
+      }
+    }
+  }
+
+  function handleStandardInput(el){
+    if(!el) return;
+    if(el.id === 'standardEff') standardCalcMode = 'eff';
+    if(el.id === 'standardPower') standardCalcMode = 'power';
+    syncStandardFields(el.id || 'input');
+    save();
+    render({preserveFocus:true});
+  }
+
+  function syncStandardFields(changedKey){
+    const thEl = document.getElementById('standardTh');
+    const effEl = document.getElementById('standardEff');
+    const powerEl = document.getElementById('standardPower');
+    if(!thEl || !effEl || !powerEl) return;
+    const th = Number(thEl.value || 0);
+    let eff = Number(effEl.value || 0);
+    let w = Number(powerEl.value || 0);
+    if((changedKey === 'standardPower' || standardCalcMode === 'power') && th > 0 && w > 0){
+      standardCalcMode = 'power';
+      eff = w / th;
+      if(document.activeElement !== effEl) effEl.value = roundSmart(eff, 2);
+    }else if(th > 0 && eff > 0){
+      standardCalcMode = 'eff';
+      w = th * eff;
+      if(document.activeElement !== powerEl) powerEl.value = roundSmart(w, 0);
+    }else if(th > 0 && w > 0){
+      standardCalcMode = 'power';
+      eff = w / th;
+      if(document.activeElement !== effEl) effEl.value = roundSmart(eff, 2);
+    }
+  }
+
+  function roundSmart(x, digits){
+    if(!isFinite(x)) return '';
+    return Number(x).toFixed(digits);
+  }
+  function queueCalculate(){
+    clearTimeout(recalcTimer);
+    recalcTimer = setTimeout(()=>{ readRowsFromInputs(); render({preserveFocus:true}); }, 650);
+  }
+  function mobileMetric(label, value, extraClass=''){
+    return `<div class="mobile-metric ${extraClass}"><div class="m-label">${label}</div><div class="m-value">${value}</div></div>`;
+  }
+  function renderMobileCards(computed, bestIndex){
+    const box = document.getElementById('mobileCards');
+    if(!box) return;
+    box.innerHTML = '';
+    rows.forEach((r,i)=>{
+      const c = computed[i];
+      const row = c.row;
+      const effValue = row.eff ? fmt(row.eff,2) : '';
+      const wValue = row.w ? fmt(row.w,0).replace(/,/g,'') : '';
+      const card = document.createElement('div');
+      card.className = 'scenario-card' + (i===bestIndex ? ' best-card' : '');
+      card.dataset.i = i;
+      card.innerHTML = `
+        <div class="scenario-head">
+          <div>
+            <div class="scenario-title">${escapeHtml(r.name || '未命名方案')}</div>
+            <div class="scenario-sub">${c.judge.html} ${i===bestIndex?'<span class="tag good">当前最优</span>':''}</div>
+          </div>
+          <div>${conclusion(c)}</div>
+        </div>
+        <div class="scenario-inputs">
+          <div class="full"><label>方案备注</label><input class="cell-input name-input" data-k="name" value="${escapeHtml(r.name ?? '')}" oninput="handleCellInput(this)" onblur="calculate()"></div>
+          <div><label>算力 TH/s</label><input class="cell-input" data-k="th" inputmode="decimal" value="${escapeHtml(r.th ?? '')}" oninput="handleCellInput(this)" onblur="calculate()" onkeydown="if(event.key==='Enter') this.blur()"></div>
+          <div><label>台数</label><input class="cell-input" data-k="qty" inputmode="numeric" value="${escapeHtml(r.qty ?? '')}" oninput="handleCellInput(this)" onblur="calculate()" onkeydown="if(event.key==='Enter') this.blur()"></div>
+          <div><label>功耗比 J/T</label><input class="cell-input" data-k="eff" inputmode="decimal" value="${escapeHtml(r.eff !== undefined && r.eff !== '' ? r.eff : effValue)}" oninput="handleCellInput(this)" onblur="calculate()" onkeydown="if(event.key==='Enter') this.blur()"></div>
+          <div><label>功耗 W</label><input class="cell-input" data-k="w" inputmode="decimal" value="${escapeHtml(r.w !== undefined && r.w !== '' ? r.w : wValue)}" oninput="handleCellInput(this)" onblur="calculate()" onkeydown="if(event.key==='Enter') this.blur()"></div>
+        </div>
+        <div class="mobile-result">
+          ${mobileMetric('到账 BTC / 天', fmtBTC(c.btc), 'important')}
+          ${mobileMetric('收入 '+code()+' / 天', money(c.revenue,2))}
+          ${mobileMetric('电费 '+code()+' / 天', money(c.elecCost,2))}
+          ${mobileMetric('净利润 '+code()+' / 天', `<span style="color:${c.profit>=0?'var(--good)':'var(--bad)'}">${money(c.profit,2)}</span>`, 'important')}
+          ${mobileMetric('单T净收益 / 天', `<span style="color:${c.profitPerTH>=0?'var(--good)':'var(--bad)'}">${money(c.profitPerTH,4)}</span>`)}
+          ${mobileMetric('每MW净利润 / 天', money(c.profitPerMWDay,2))}
+          ${mobileMetric('比标准多赚 / 天', `<span style="color:${c.deltaMachine>=0?'var(--good)':'var(--bad)'}">${money(c.deltaMachine,2)}</span>`)}
+          ${mobileMetric('比标准每MW多赚', `<span style="color:${c.deltaMW>=0?'var(--good)':'var(--bad)'}">${money(c.deltaMW,2)}</span>`)}
+          ${mobileMetric('用电 kWh / 天', fmt(c.kwh,2))}
+          ${mobileMetric('软件抽成 BTC', c.devFeeBtc>0?fmtBTC(c.devFeeBtc):'0.00000000')}
+        </div>
+        <div class="mobile-actions">
+          <span class="small">关机电价：${money(c.shutdownElec,4)}/kWh</span>
+          <button class="danger" onclick="removeRow(${i})">删除这个方案</button>
+        </div>`;
+      box.appendChild(card);
+    });
+  }
+  function render(options={}){
+    refreshCurrencyLabels();
+    updateLivePerT();
+    updateBasePreview();
+    const keepFocus = options && options.preserveFocus ? focusState() : null;
+    const tbody=document.getElementById('tbody'); tbody.innerHTML='';
+    const computed=rows.map(calcRow);
+    const compareMode=document.getElementById('compareMode').value;
+    let bestIndex=-1, bestMetric=-Infinity;
+    computed.forEach((c,i)=>{
+      const metric=compareMode==='power'?c.profitPerMWDay:c.profit;
+      if(c.row.th>0 && c.row.w>0 && metric>bestMetric){bestMetric=metric;bestIndex=i;}
+    });
+    rows.forEach((r,i)=>{
+      const c=computed[i];
+      const row = c.row;
+      const tr=document.createElement('tr');
+      if(i===bestIndex) tr.className='best';
+      tr.dataset.i = i;
+      const effValue = row.eff ? fmt(row.eff,2) : '';
+      const wValue = row.w ? fmt(row.w,0).replace(/,/g,'') : '';
+      tr.innerHTML=`
+        <td class="col-name"><input class="cell-input name-input" data-k="name" value="${escapeHtml(r.name ?? '')}" oninput="handleCellInput(this)" onblur="calculate()"></td>
+        <td class="col-input"><input class="cell-input" data-k="th" inputmode="decimal" value="${escapeHtml(r.th ?? '')}" oninput="handleCellInput(this)" onblur="calculate()" onkeydown="if(event.key==='Enter') this.blur()"></td>
+        <td class="col-input"><input class="cell-input" data-k="eff" inputmode="decimal" value="${escapeHtml(r.eff !== undefined && r.eff !== '' ? r.eff : effValue)}" oninput="handleCellInput(this)" onblur="calculate()" onkeydown="if(event.key==='Enter') this.blur()"></td>
+        <td class="col-input"><input class="cell-input" data-k="w" inputmode="decimal" value="${escapeHtml(r.w !== undefined && r.w !== '' ? r.w : wValue)}" oninput="handleCellInput(this)" onblur="calculate()" onkeydown="if(event.key==='Enter') this.blur()"></td>
+        <td class="col-small"><input class="cell-input" data-k="qty" inputmode="numeric" value="${escapeHtml(r.qty ?? '')}" oninput="handleCellInput(this)" onblur="calculate()" onkeydown="if(event.key==='Enter') this.blur()"></td>
+        <td class="col-judge">${c.judge.html}</td>
+        <td class="col-btc">${fmtBTC(c.grossBtc)}</td>
+        <td class="col-btc">${c.devFeeBtc>0?fmtBTC(c.devFeeBtc):'-'}</td>
+        <td class="col-btc">${fmtBTC(c.btc)}</td>
+        <td class="col-money">${money(c.revenue,2)}</td>
+        <td class="col-small">${fmt(c.kwh,2)}</td>
+        <td class="col-money">${money(c.elecCost,2)}</td>
+        <td class="col-money"><b style="color:${c.profit>=0?'var(--good)':'var(--bad)'}">${money(c.profit,2)}</b></td>
+        <td class="col-money">${money(c.revenuePerTH,4)}</td>
+        <td class="col-money"><b style="color:${c.profitPerTH>=0?'var(--good)':'var(--bad)'}">${money(c.profitPerTH,4)}</b></td>
+        <td class="col-money">${money(c.profitPerMWDay,2)}</td>
+        <td class="col-money"><b style="color:${c.deltaMachine>=0?'var(--good)':'var(--bad)'}">${money(c.deltaMachine,2)}</b></td>
+        <td class="col-money"><b style="color:${c.deltaMW>=0?'var(--good)':'var(--bad)'}">${money(c.deltaMW,2)}</b></td>
+        <td class="col-money">${money(c.shutdownElec,4)}</td>
+        <td class="col-wide">${i===bestIndex?'<span class="tag good">当前最优</span> ':''}${conclusion(c)}</td>
+        <td class="col-action"><button class="danger" onclick="removeRow(${i})">删除</button></td>`;
+      tbody.appendChild(tr);
+    });
+    renderMobileCards(computed, bestIndex);
+    updateKpi(bestIndex, computed);
+    save();
+    if(keepFocus) requestAnimationFrame(()=>restoreFocus(keepFocus));
+  }
+  function calculate(){ clearTimeout(recalcTimer); readRowsFromInputs(); render(); }
+  function updateBasePreview(){
+    const b=baseInput();
+    const c = calcPoint({...b, qty:1}, {judge:{type:'standard'}, noDevFee:false});
+    const html = `标准基准：${fmt(b.th,2)}T × ${fmt(b.eff,2)}J/T = ${fmt(b.w,0)}W<br>标准整机毛收入：${money(c.revenue,2)}/天 = ${fmt(b.th,2)}T × ${money(c.revenuePerTH,4)}/T/天<br>标准单机净利润：${money(c.profit,2)}/天；标准单T净收益：${money(c.profitPerTH,4)}/T/天；标准每MW净利润：${money(c.profitPerMWDay,2)}/天`;
+    const el=document.getElementById('basePreview'); if(el) el.innerHTML = html;
+  }
+  function updateKpi(bestIndex, computed){
+    const best=rows[bestIndex], c=computed[bestIndex];
+    const mode=document.getElementById('compareMode').value;
+    if(!best||!c){
+      document.getElementById('bestName').textContent='-'; document.getElementById('bestReason').textContent='请新增实测方案'; document.getElementById('bestProfit').textContent='-'; document.getElementById('bestDelta').textContent='-'; document.getElementById('bestJudge').textContent='-'; document.getElementById('bestJudgeNote').textContent='-'; document.getElementById('summaryPills').innerHTML=''; return;
+    }
+    const metricDelta = mode==='power' ? c.deltaMW : c.deltaMachine;
+    document.getElementById('bestName').textContent=best.name || '未命名方案';
+    document.getElementById('bestReason').textContent=mode==='power'?'按固定电力容量：每MW净利润最高':'按固定机器数量：净利润最高';
+    document.getElementById('bestProfitLabel').textContent='净利润 / 天（'+code()+'）';
+    document.getElementById('bestDeltaLabel').textContent=mode==='power'?'比标准每MW多赚':'比标准多赚/天';
+    const bp=document.getElementById('bestProfit'); bp.textContent=money(c.profit,2); bp.className='value '+(c.profit>=0?'good':'bad');
+    const bd=document.getElementById('bestDelta'); bd.textContent=money(metricDelta,2); bd.className='value '+(metricDelta>=0?'good':'bad');
+    document.getElementById('bestJudge').textContent=c.judge.label;
+    document.getElementById('bestJudge').className='value '+(c.judge.type==='over'?'warn':c.judge.type==='under'?'good':'');
+    document.getElementById('bestJudgeNote').textContent=stripTags(conclusion(c));
+    document.getElementById('summaryPills').innerHTML=`
+      <span class="pill">功耗比：${fmt(c.row.eff,2)} J/T</span>
+      <span class="pill">功耗：${fmt(c.row.w,0)} W</span>
+      <span class="pill">到账 BTC：${fmtBTC(c.btc)}</span>
+      <span class="pill">软件抽成：${c.devFeeBtc>0?fmtBTC(c.devFeeBtc):'0.00000000'} BTC</span>
+      <span class="pill">收入：${money(c.revenue,2)}/天</span>
+      <span class="pill">电费：${money(c.elecCost,2)}/天</span>
+      <span class="pill">单T毛收入：${money(c.revenuePerTH,4)}/T/天</span>
+      <span class="pill">单T净收益：${money(c.profitPerTH,4)}/T/天</span>
+      <span class="pill">净利润/每MW：${money(c.profitPerMWDay,2)}/天</span>`;
+  }
+  async function fetchPrice(){
+    status('正在获取 BTC 价格……');
+    try{
+      const url='https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,cny&include_last_updated_at=true';
+      const res=await fetch(url,{cache:'no-store'}); if(!res.ok) throw new Error('HTTP '+res.status);
+      const data=await res.json();
+      const price = cur()==='CNY' ? data.bitcoin?.cny : data.bitcoin?.usd;
+      if(data.bitcoin && price){
+        document.getElementById('btcPrice').value=price;
+        calculate();
+        const t=data.bitcoin.last_updated_at ? new Date(data.bitcoin.last_updated_at*1000).toLocaleString() : '';
+        status('BTC价格已更新：'+money(price,2)+(t?'，更新时间：'+t:''),'ok');
+      } else throw new Error('返回格式异常');
+    }catch(e){ status('价格获取失败：'+e.message+'。请手动输入，或把网页部署到服务器后再试。','err'); }
+  }
+  async function fetchFxRate(showMessage=true){
+    if(showMessage) status('正在刷新 USD/CNY 实时汇率……');
+    const oldRate = rate();
+    const candidates = [
+      {name:'ExchangeRate-API', url:'https://open.er-api.com/v6/latest/USD', parse:data=>Number(data?.rates?.CNY || 0), time:data=>data?.time_last_update_utc || (data?.time_last_update_unix ? new Date(data.time_last_update_unix*1000).toLocaleString() : '')},
+      {name:'Frankfurter', url:'https://api.frankfurter.app/latest?from=USD&to=CNY', parse:data=>Number(data?.rates?.CNY || 0), time:data=>data?.date || ''}
+    ];
+    for(const item of candidates){
+      try{
+        const res = await fetch(item.url,{cache:'no-store'}); if(!res.ok) throw new Error('HTTP '+res.status);
+        const data = await res.json();
+        const newRate = item.parse(data);
+        if(!newRate || !isFinite(newRate) || newRate <= 0) throw new Error('返回格式异常');
+        const btc = document.getElementById('btcPrice'); const elec = document.getElementById('elecPrice');
+        if(cur()==='CNY' && oldRate>0){
+          btc.value = (Number(btc.value || 0) / oldRate * newRate).toFixed(2);
+          elec.value = (Number(elec.value || 0) / oldRate * newRate).toFixed(4);
+        }
+        document.getElementById('usdCny').value = newRate.toFixed(4);
+        refreshCurrencyLabels(); calculate();
+        const t = item.time(data);
+        status('USD/CNY 汇率已更新：1 USD = '+newRate.toFixed(4)+' CNY（'+item.name+(t?'，更新时间：'+t:'')+'）','ok');
+        return true;
+      }catch(e){}
+    }
+    if(showMessage) status('汇率获取失败。请检查网络，或手动输入 USD/CNY 汇率后重新计算。','err');
+    return false;
+  }
+  function difficultyFromBits(bits){
+    // Bitcoin block header `bits` compact target -> difficulty. 0x1d00ffff is difficulty 1.
+    bits = Number(bits);
+    if(!bits || !isFinite(bits)) return 0;
+    const exponent = Math.floor(bits / 0x1000000);
+    const mantissa = bits & 0xFFFFFF;
+    if(!mantissa || !exponent) return 0;
+    return (0xFFFF / mantissa) * Math.pow(256, 0x1d - exponent);
+  }
+  async function fetchJson(url){
+    const res = await fetch(url,{cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    return await res.json();
+  }
+  async function fetchText(url){
+    const res = await fetch(url,{cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    return await res.text();
+  }
+  async function getDifficultyByBlockstream(){
+    const tipHash = (await fetchText('https://blockstream.info/api/blocks/tip/hash')).trim();
+    if(!tipHash) throw new Error('无法获取最新区块hash');
+    const block = await fetchJson('https://blockstream.info/api/block/'+tipHash);
+    const diff = difficultyFromBits(block.bits);
+    if(!diff) throw new Error('bits反算失败');
+    return {diff, source:'Blockstream最新区块bits反算', height:block.height};
+  }
+  async function getDifficultyByMempoolBlock(){
+    const tipHash = (await fetchText('https://mempool.space/api/blocks/tip/hash')).trim();
+    if(!tipHash) throw new Error('无法获取最新区块hash');
+    const block = await fetchJson('https://mempool.space/api/block/'+tipHash);
+    const diff = difficultyFromBits(block.bits);
+    if(!diff) throw new Error('bits反算失败');
+    return {diff, source:'mempool.space最新区块bits反算', height:block.height};
+  }
+  async function fetchDifficulty(){
+    status('正在尝试获取网络难度……');
+    const attempts = [
+      async()=>{ const text = await fetchText('https://blockchain.info/q/getdifficulty'); const diff = Number(text); if(!diff) throw new Error('返回格式异常'); return {diff, source:'Blockchain.com getdifficulty'}; },
+      async()=>{ const text = await fetchText('https://api.allorigins.win/raw?url='+encodeURIComponent('https://blockchain.info/q/getdifficulty')); const diff = Number(text); if(!diff) throw new Error('返回格式异常'); return {diff, source:'AllOrigins代理 + Blockchain.com getdifficulty'}; },
+      async()=>{ const data = await fetchJson('https://api.blockchain.info/stats?cors=true'); const diff = Number(data.difficulty || data.mining_difficulty || 0); if(!diff) throw new Error('返回格式异常'); return {diff, source:'Blockchain.com stats'}; },
+      async()=>{ const data = await fetchJson('https://mempool.space/api/v1/difficulty-adjustment'); const diff = Number(data.currentDifficulty || data.difficulty || data.current_difficulty || 0); if(!diff) throw new Error('返回格式异常'); return {diff, source:'mempool.space difficulty-adjustment'}; },
+      getDifficultyByMempoolBlock,
+      getDifficultyByBlockstream
+    ];
+    const errors=[];
+    for(const attempt of attempts){
+      try{
+        const result = await attempt();
+        if(result.diff>0){
+          document.getElementById('difficultyT').value=(result.diff/1e12).toFixed(2);
+          calculate();
+          status('网络难度已更新：'+(result.diff/1e12).toFixed(2)+' T（'+result.source+(result.height?'，区块高度 '+result.height:'')+'）','ok');
+          return;
+        }
+      }catch(e){ errors.push(e.message); }
+    }
+    status('难度自动获取失败：浏览器可能拦截跨域请求。已保留当前难度，可手动输入；例如 133.87 表示 133.87T。','err');
+  }
+  function downloadCSV(){
+    readRowsFromInputs();
+    const cc=code();
+    const headers=['方案备注','算力TH/s','功耗比J/T','功耗W','台数','系统判定','预估产出BTC','软件抽成BTC','到账BTC','收入'+cc+'/天','用电kWh/天','电费'+cc+'/天','净利润'+cc+'/天','单T收入'+cc+'/天','单T净收益'+cc+'/天','净利润/每MW天 '+cc,'比标准多赚/天 '+cc,'比标准每MW多赚 '+cc,'关机电价'+cc+'/kWh','结论'];
+    const lines=[headers.join(',')];
+    rows.forEach(r=>{ const c=calcRow(r); lines.push([r.name,c.row.th,c.row.eff,c.row.w,c.row.qty,c.judge.label,c.grossBtc,c.devFeeBtc,c.btc,c.revenue,c.kwh,c.elecCost,c.profit,c.revenuePerTH,c.profitPerTH,c.profitPerMWDay,c.deltaMachine,c.deltaMW,c.shutdownElec,stripTags(conclusion(c))].map(v=>'"'+String(typeof v==='number'?v.toFixed(8):v).replaceAll('"','""')+'"').join(',')); });
+    const blob=new Blob(['\ufeff'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='矿机超降频收益测算.csv'; a.click(); URL.revokeObjectURL(a.href);
+  }
+  function refreshCurrencyLabels(){
+    const cc=code();
+    document.getElementById('btcPriceLabel').textContent='BTC 价格 / '+cc;
+    document.getElementById('elecPriceLabel').textContent='电价 / '+cc+'/kWh';
+    const mt=document.getElementById('manualTRevenueLabel'); if(mt) mt.textContent='手动单T毛收益 / '+cc+'/T/天';
+    const map={
+      thRevenue:'收入 '+cc+'/天', thElecCost:'电费 '+cc+'/天', thProfit:'净利润 '+cc+'/天',
+      thRevenuePerT:'单T收入 '+cc+'/天', thProfitPerT:'单T净收益 '+cc+'/天', thProfitPerMW:'净利润/每MW·天 '+cc,
+      thDeltaMachine:'比标准多赚 '+cc+'/天', thDeltaMW:'比标准每MW多赚 '+cc+'/天', thShutdownElec:'关机电价 '+cc+'/kWh'
+    };
+    Object.entries(map).forEach(([id,text])=>{ const el=document.getElementById(id); if(el) el.textContent=text; });
+  }
+  function switchCurrency(){
+    const next=cur(), r=rate();
+    if(next!==lastCurrency){
+      const btc=document.getElementById('btcPrice'), elec=document.getElementById('elecPrice'), mt=document.getElementById('manualTRevenue');
+      if(lastCurrency==='USD' && next==='CNY'){
+        btc.value=(Number(btc.value||0)*r).toFixed(2);
+        elec.value=(Number(elec.value||0)*r).toFixed(4);
+        if(mt && mt.value) mt.value=(Number(mt.value||0)*r).toFixed(4);
+      }else if(lastCurrency==='CNY' && next==='USD'){
+        btc.value=(Number(btc.value||0)/r).toFixed(2);
+        elec.value=(Number(elec.value||0)/r).toFixed(4);
+        if(mt && mt.value) mt.value=(Number(mt.value||0)/r).toFixed(4);
+      }
+      lastCurrency=next;
+      status('已切换为 '+(next==='CNY'?'人民币 CNY':'美元 USD')+' 口径，BTC价格、电价和手动单T收益已按汇率换算。','ok');
+    }
+    refreshCurrencyLabels(); calculate();
+  }
+  function escapeHtml(s){ return String(s).replace(/[&<>'"]/g, ch=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[ch])); }
+  function stripTags(html){ const div=document.createElement('div'); div.innerHTML=html; return div.textContent || div.innerText || ''; }
+  document.getElementById('currency').addEventListener('change', switchCurrency);
+document.getElementById('yieldMode').addEventListener('change', calculate);
+  document.getElementById('usdCny').addEventListener('input', ()=>{ refreshCurrencyLabels(); calculate(); });
+  document.querySelectorAll('#btcPrice,#difficultyT,#blockReward,#elecPrice,#poolFee,#yieldMode,#manualTRevenue,#pue,#judgeTolerance,#devFeeRate').forEach(el=>el.addEventListener('input', calculate));
+  document.querySelectorAll('#standardTh,#standardEff,#standardPower').forEach(el=>el.addEventListener('input', ()=>handleStandardInput(el)));
+  document.querySelectorAll('#compareMode,#devFeeEnabled,#devFeeMode').forEach(el=>el.addEventListener('change', calculate));
+  load();
+  setTimeout(()=>fetchFxRate(false), 300);
+</script>
+</body>
+</html>
